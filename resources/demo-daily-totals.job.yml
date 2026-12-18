@@ -1,0 +1,41 @@
+# Job demo-daily-totals, from Data & AI Studios.
+resources:
+  jobs:
+    demo_daily_totals:
+      name: demo-daily-totals
+      description: "Synthetic demo: numbers bucketed and counted"
+      tags:
+        studio_bundle: data_ai_studios
+      parameters:
+        - name: target_schema
+          default: ${var.catalog}.${var.schema}
+      tasks:
+        - task_key: numbers
+          sql_task:
+            file:
+              path: ../src/jobs/demo-daily-totals/numbers.sql
+            warehouse_id: ${var.warehouse_id}
+            parameters:
+              target_schema: "{{job.parameters.target_schema}}"
+        - task_key: totals
+          depends_on:
+            - task_key: numbers
+          max_retries: 1
+          min_retry_interval_millis: 60000
+          retry_on_timeout: false
+          sql_task:
+            file:
+              path: ../src/jobs/demo-daily-totals/totals.sql
+            warehouse_id: ${var.warehouse_id}
+            parameters:
+              target_schema: "{{job.parameters.target_schema}}"
+      schedule:
+        quartz_cron_expression: 0 0 6 * * ?
+        timezone_id: Europe/London
+        pause_status: PAUSED
+      max_concurrent_runs: 1
+      queue:
+        enabled: true
+      notification_settings:
+        no_alert_for_skipped_runs: true
+        no_alert_for_canceled_runs: true
